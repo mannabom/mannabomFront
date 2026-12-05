@@ -7,12 +7,9 @@ import {
 import { API_BASE_URL, API_ENDPOINTS_LIST } from '../config/api';
 import { requireExternalId, toExternalId } from '../utils/IdUtils';
 
-const requireSignupToken = (value: unknown): string => {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new Error('가입 토큰이 없는 잘못된 로그인 응답입니다.');
-  }
-  return value.trim();
-};
+// 서버가 아직 가입 토큰을 발급하지 않으므로, 있으면 쓰고 없으면 null로 둡니다.
+const optionalSignupToken = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() ? value.trim() : null;
 
 export class KakaoAPIService {
   /**
@@ -87,7 +84,7 @@ export class KakaoAPIService {
           nextStep: 'signup',
           userData: {
             signupProfileId,
-            signupToken: requireSignupToken(response.data.signupToken),
+            signupToken: optionalSignupToken(response.data.signupToken),
             kakaoUserInfo: {
               ...response.data.kakaoUserInfo,
               profileId: signupProfileId,
