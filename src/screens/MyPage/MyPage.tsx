@@ -11,6 +11,7 @@ import {
   StyleSheet,
 } from 'react-native';
 
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { CompositeNavigationProp } from '@react-navigation/native';
@@ -263,177 +264,184 @@ export default function MyPage({ onLogout }: MyPageProps) {
   }
 
   return (
-    <ScrollView style={styles.container}>
-      {/* 프로필 + 닉네임 */}
-      <View style={styles.profileRow}>
-        <View style={styles.avatar}>
-          {mainPhotoUrl || profile?.profileImageUrl ? (
-            <Image
-              style={styles.avatarImage}
-              source={{ uri: mainPhotoUrl || profile?.profileImageUrl }}
-            />
-          ) : (
-            <Text style={styles.avatarEmptyText}>사진 없음</Text>
-          )}
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.nickname}>{profile?.nickName ?? '닉네임 없음'}</Text>
-          <View style={styles.badgeRow}>
-            <View style={[styles.badge, styles.coinBadge]}>
-              <Text style={styles.badgeText}>팅 {coins}개</Text>
-            </View>
-            {FEATURE_FLAGS.payments ? (
-              <View
-                style={[
-                  styles.badge,
-                  isSubscribed ? styles.subscribedBadge : styles.unsubscribedBadge,
-                ]}
-              >
-                <Text
+    // iOS 상단 상태 표시줄·다이내믹 아일랜드에 프로필이 가려지지 않도록 위쪽 안전 영역만 비운다.
+    <SafeAreaView edges={['top']} style={styles.safeArea}>
+      <ScrollView style={styles.container}>
+        {/* 프로필 + 닉네임 */}
+        <View style={styles.profileRow}>
+          <View style={styles.avatar}>
+            {mainPhotoUrl || profile?.profileImageUrl ? (
+              <Image
+                style={styles.avatarImage}
+                source={{ uri: mainPhotoUrl || profile?.profileImageUrl }}
+              />
+            ) : (
+              <Text style={styles.avatarEmptyText}>사진 없음</Text>
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.nickname}>{profile?.nickName ?? '닉네임 없음'}</Text>
+            <View style={styles.badgeRow}>
+              <View style={[styles.badge, styles.coinBadge]}>
+                <Text style={styles.badgeText}>팅 {coins}개</Text>
+              </View>
+              {FEATURE_FLAGS.payments ? (
+                <View
                   style={[
-                    styles.badgeText,
-                    isSubscribed && { color: '#fff' },
-                    !isSubscribed && { color: '#EB5757' },
+                    styles.badge,
+                    isSubscribed ? styles.subscribedBadge : styles.unsubscribedBadge,
                   ]}
                 >
-                  {isSubscribed ? '구독중' : '미구독'}
-                </Text>
-              </View>
-            ) : null}
+                  <Text
+                    style={[
+                      styles.badgeText,
+                      isSubscribed && { color: '#fff' },
+                      !isSubscribed && { color: '#EB5757' },
+                    ]}
+                  >
+                    {isSubscribed ? '구독중' : '미구독'}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </View>
         </View>
-      </View>
 
-      {/* 보유 팅 + 구독 카드 */}
-      {FEATURE_FLAGS.store || FEATURE_FLAGS.payments ? (
-        <View style={styles.cardBox}>
+        {/* 보유 팅 + 구독 카드 */}
+        {FEATURE_FLAGS.store || FEATURE_FLAGS.payments ? (
+          <View style={styles.cardBox}>
+            {[
+              ...(FEATURE_FLAGS.store
+                ? [
+                    {
+                      label: `보유 팅 : ${coins}개`,
+                      action: () => navigation.navigate('Store'),
+                      actionLabel: '충전',
+                    },
+                  ]
+                : []),
+              ...(FEATURE_FLAGS.payments
+                ? [
+                    {
+                      label: `구독 : ${isSubscribed ? '구독중' : '미구독'}`,
+                      action: () => navigation.navigate('Store'),
+                      actionLabel: isSubscribed ? '관리' : '구독',
+                    },
+                  ]
+                : []),
+            ].map((item, idx, arr) => {
+              const isLast = idx === arr.length - 1;
+              return (
+                <View
+                  key={item.label}
+                  style={[styles.cardRow, isLast && styles.lastCardRow]}
+                >
+                  <Text style={styles.cardText}>{item.label}</Text>
+                  <Pressable style={styles.cta} onPress={item.action}>
+                    <Text style={styles.ctaText}>{item.actionLabel}</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {/* 벤치 이미지 */}
+        <Image
+          source={require('../../assets/images/bench.png')}
+          style={styles.bench}
+        />
+
+        {/* 메뉴 리스트 */}
+        <View style={styles.menuWrapper}>
           {[
+            {
+              label: '1. 프로필 수정',
+              action: () => navigation.navigate('ProfileDetail'),
+            },
             ...(FEATURE_FLAGS.store
               ? [
                   {
-                    label: `보유 팅 : ${coins}개`,
+                    label: '2. 스토어',
                     action: () => navigation.navigate('Store'),
-                    actionLabel: '충전',
                   },
                 ]
               : []),
-            ...(FEATURE_FLAGS.payments
-              ? [
-                  {
-                    label: `구독 : ${isSubscribed ? '구독중' : '미구독'}`,
-                    action: () => navigation.navigate('Store'),
-                    actionLabel: isSubscribed ? '관리' : '구독',
-                  },
-                ]
-              : []),
+            {
+              label: FEATURE_FLAGS.store ? '3. 고객센터' : '2. 고객센터',
+              action: () => console.log('고객센터'),
+            },
+            {
+              label: FEATURE_FLAGS.store ? '4. 앱정보' : '3. 앱정보',
+              action: () => console.log('앱정보'),
+            },
+            {
+              label: FEATURE_FLAGS.store ? '5. 로그아웃' : '4. 로그아웃',
+              action: () => setLogoutVisible(true),
+            },
+            {
+              label: FEATURE_FLAGS.store ? '6. 탈퇴' : '5. 탈퇴',
+              action: () => setDeleteVisible(true),
+            },
           ].map((item, idx, arr) => {
             const isLast = idx === arr.length - 1;
             return (
-              <View
-                key={item.label}
-                style={[styles.cardRow, isLast && styles.lastCardRow]}
+              <Pressable
+                key={idx}
+                style={[styles.menuItem, isLast && styles.lastMenuItem]}
+                onPress={item.action}
               >
-                <Text style={styles.cardText}>{item.label}</Text>
-                <Pressable style={styles.cta} onPress={item.action}>
-                  <Text style={styles.ctaText}>{item.actionLabel}</Text>
-                </Pressable>
-              </View>
+                <Text style={styles.menuText}>{item.label}</Text>
+              </Pressable>
             );
           })}
         </View>
-      ) : null}
 
-      {/* 벤치 이미지 */}
-      <Image
-        source={require('../../assets/images/bench.png')}
-        style={styles.bench}
-      />
+        {/* 벚꽃 이미지 4개 */}
+        <Image source={require('../../assets/images/petal.png')} style={styles.petal1} />
+        <Image source={require('../../assets/images/petal.png')} style={styles.petal2} />
+        <Image source={require('../../assets/images/petal.png')} style={styles.petal3} />
+        <Image source={require('../../assets/images/petal.png')} style={styles.petal4} />
 
-      {/* 메뉴 리스트 */}
-      <View style={styles.menuWrapper}>
-        {[
-          {
-            label: '1. 프로필 수정',
-            action: () => navigation.navigate('ProfileDetail'),
-          },
-          ...(FEATURE_FLAGS.store
-            ? [
-                {
-                  label: '2. 스토어',
-                  action: () => navigation.navigate('Store'),
-                },
-              ]
-            : []),
-          {
-            label: FEATURE_FLAGS.store ? '3. 고객센터' : '2. 고객센터',
-            action: () => console.log('고객센터'),
-          },
-          {
-            label: FEATURE_FLAGS.store ? '4. 앱정보' : '3. 앱정보',
-            action: () => console.log('앱정보'),
-          },
-          {
-            label: FEATURE_FLAGS.store ? '5. 로그아웃' : '4. 로그아웃',
-            action: () => setLogoutVisible(true),
-          },
-          {
-            label: FEATURE_FLAGS.store ? '6. 탈퇴' : '5. 탈퇴',
-            action: () => setDeleteVisible(true),
-          },
-        ].map((item, idx, arr) => {
-          const isLast = idx === arr.length - 1;
-          return (
-            <Pressable
-              key={idx}
-              style={[styles.menuItem, isLast && styles.lastMenuItem]}
-              onPress={item.action}
-            >
-              <Text style={styles.menuText}>{item.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+        {/* 로그아웃 모달 */}
+        <ConfirmModal
+          visible={logoutVisible}
+          title="로그아웃하시겠습니까?🥲"
+          message="다시 로그인 할 때까지 기다릴게요!"
+          confirmText={isLoggingOut ? '로그아웃 중...' : '로그아웃하기'}
+          onCancel={() => {
+            if (!isLoggingOut) setLogoutVisible(false);
+          }}
+          onConfirm={async () => {
+            setLogoutVisible(false);
+            await handleLogoutConfirm();
+          }}
+        />
 
-      {/* 벚꽃 이미지 4개 */}
-      <Image source={require('../../assets/images/petal.png')} style={styles.petal1} />
-      <Image source={require('../../assets/images/petal.png')} style={styles.petal2} />
-      <Image source={require('../../assets/images/petal.png')} style={styles.petal3} />
-      <Image source={require('../../assets/images/petal.png')} style={styles.petal4} />
-
-      {/* 로그아웃 모달 */}
-      <ConfirmModal
-        visible={logoutVisible}
-        title="로그아웃하시겠습니까?🥲"
-        message="다시 로그인 할 때까지 기다릴게요!"
-        confirmText={isLoggingOut ? '로그아웃 중...' : '로그아웃하기'}
-        onCancel={() => {
-          if (!isLoggingOut) setLogoutVisible(false);
-        }}
-        onConfirm={async () => {
-          setLogoutVisible(false);
-          await handleLogoutConfirm();
-        }}
-      />
-
-      {/* 탈퇴 모달 */}
-      <ConfirmModal
-        visible={deleteVisible}
-        title="탈퇴하시겠습니까?😭"
-        message="탈퇴할 시 보유 재화 및 구독은 사라져요"
-        confirmText={isLeaving ? '탈퇴 처리 중...' : '탈퇴하기'}
-        onCancel={() => {
-          if (!isLeaving) setDeleteVisible(false);
-        }}
-        onConfirm={async () => {
-          setDeleteVisible(false);
-          await handleLeaveConfirm();
-        }}
-      />
-    </ScrollView>
+        {/* 탈퇴 모달 */}
+        <ConfirmModal
+          visible={deleteVisible}
+          title="탈퇴하시겠습니까?😭"
+          message="탈퇴할 시 보유 재화 및 구독은 사라져요"
+          confirmText={isLeaving ? '탈퇴 처리 중...' : '탈퇴하기'}
+          onCancel={() => {
+            if (!isLeaving) setDeleteVisible(false);
+          }}
+          onConfirm={async () => {
+            setDeleteVisible(false);
+            await handleLeaveConfirm();
+          }}
+        />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 export const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
   container: {
     flex: 1,
     backgroundColor: '#fff',
