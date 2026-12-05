@@ -94,19 +94,23 @@ export const getUserId = async (): Promise<string | null> => {
 
 export const saveSignupSession = async (
   signupProfileId: string,
-  signupToken: string,
+  signupToken: string | null,
 ): Promise<void> => {
   const normalizedSignupProfileId = requireExternalId(
     signupProfileId,
     '가입 진행 ID',
   );
-  const normalizedSignupToken = requireToken(signupToken, '가입 토큰');
+  const normalizedSignupToken =
+    typeof signupToken === 'string' ? signupToken.trim() : '';
 
   try {
-    await AsyncStorage.multiSet([
-      [SIGNUP_PROFILE_ID_KEY, normalizedSignupProfileId],
-      [SIGNUP_TOKEN_KEY, normalizedSignupToken],
-    ]);
+    await AsyncStorage.setItem(SIGNUP_PROFILE_ID_KEY, normalizedSignupProfileId);
+    // 서버가 가입 토큰을 주지 않으면 이전 세션의 토큰이 남지 않도록 지웁니다.
+    if (normalizedSignupToken) {
+      await AsyncStorage.setItem(SIGNUP_TOKEN_KEY, normalizedSignupToken);
+    } else {
+      await AsyncStorage.removeItem(SIGNUP_TOKEN_KEY);
+    }
     if (__DEV__) console.log('✅ 가입 진행 세션 저장 완료');
   } catch (error) {
     if (__DEV__) console.warn('❌ 가입 진행 세션 저장 실패:', error);
@@ -128,7 +132,7 @@ export const getSignupProfileId = async (): Promise<string | null> => {
 
 export const getSignupSession = async (): Promise<{
   profileId: string;
-  signupToken: string;
+  signupToken: string | null;
 } | null> => {
   try {
     const entries = await AsyncStorage.multiGet([
@@ -139,10 +143,10 @@ export const getSignupSession = async (): Promise<{
     const profileId = values[SIGNUP_PROFILE_ID_KEY]?.trim();
     const signupToken = values[SIGNUP_TOKEN_KEY]?.trim();
 
-    if (!profileId || !signupToken) return null;
+    if (!profileId) return null;
     return {
       profileId: requireExternalId(profileId, '가입 진행 ID'),
-      signupToken: requireToken(signupToken, '가입 토큰'),
+      signupToken: signupToken || null,
     };
   } catch (error) {
     if (__DEV__) console.warn('❌ 가입 진행 세션 조회 실패:', error);

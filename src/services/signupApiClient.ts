@@ -30,7 +30,9 @@ signupApiClient.interceptors.request.use(
 
     // 이전 로그인 세션이 기기에 남아 있더라도 가입 API에는 보내지 않습니다.
     config.headers.delete('Authorization');
-    config.headers.set('X-Signup-Token', signupSession.signupToken);
+    if (signupSession.signupToken) {
+      config.headers.set('X-Signup-Token', signupSession.signupToken);
+    }
 
     if (!config.headers.has('Content-Type')) {
       config.headers.set('Content-Type', 'application/json');

@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import Slider from '@react-native-community/slider';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 
 import apiClient from '../../services/apiClient';
@@ -1109,7 +1110,8 @@ export default function ProfileDetail() {
   const heroName = `${form.nickName || '닉네임'}${age ? `(${age})` : ''}${form.mbti ? `, ${form.mbti}` : ''}`;
 
   return (
-    <View style={styles.container}>
+    // iOS 상단 상태 표시줄·다이내믹 아일랜드에 헤더가 가려지지 않도록 위쪽 안전 영역만 비운다.
+    <SafeAreaView edges={['top']} style={styles.container}>
       <ScrollView
         ref={formScrollRef}
         contentContainerStyle={styles.scrollContent}
@@ -1561,7 +1563,7 @@ export default function ProfileDetail() {
           </Pressable>
         </Pressable>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 

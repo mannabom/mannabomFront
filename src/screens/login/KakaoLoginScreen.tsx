@@ -112,10 +112,7 @@ const KakaoLoginScreen: React.FC<KakaoLoginScreenProps> = ({
           const signupToken =
             typeof result.userData?.signupToken === 'string'
               ? result.userData.signupToken.trim()
-              : '';
-          if (!signupToken) {
-            throw new Error('가입 토큰이 없는 잘못된 로그인 응답입니다.');
-          }
+              : null;
           const storedSignupProfileId = await getSignupProfileId();
 
           if (
