@@ -2,9 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Image,
+  Linking,
   Modal,
-  PermissionsAndroid,
-  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -33,6 +32,7 @@ import {
 import { getUserId } from '../../utils/AuthUtils';
 import { toExternalId } from '../../utils/IdUtils';
 import { PickedChatPhoto, showChatPhotoPicker } from '../../utils/ChatPhotoPicker';
+import { getCurrentLocation } from '../../utils/CurrentLocation';
 
 const sendIconImg = require('../../assets/images/Send.png');
 const photoIconImg = require('../../assets/images/photo.png');
@@ -91,9 +91,6 @@ const toMapCamera = (location: LocationState): Camera => ({
   longitude: location?.longitude ?? DEFAULT_MAP_LOCATION.longitude,
   zoom: 16,
 });
-
-const isValidCoordinate = (latitude: number, longitude: number) =>
-  Number.isFinite(latitude) && Number.isFinite(longitude);
 
 const INITIAL_MESSAGES: GeneralMessage[] = [];
 
@@ -379,21 +376,6 @@ const MeetingGeneralChatScreen: React.FC = () => {
     );
   };
 
-  const requestLocationPermission = async () => {
-    if (Platform.OS !== 'android') return true;
-
-    const granted = await PermissionsAndroid.request(
-      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-      {
-        title: '위치 권한',
-        message: '만남 인증을 위해 현재 위치 권한이 필요해요.',
-        buttonPositive: '허용',
-        buttonNegative: '거부',
-      },
-    );
-    return granted === PermissionsAndroid.RESULTS.GRANTED;
-  };
-
   const finishLocationRequest = () => {
     setLocationLoadingVisible(false);
     setLocationConfirmVisible(true);
@@ -405,33 +387,35 @@ const MeetingGeneralChatScreen: React.FC = () => {
     setCurrentLocation(null);
     setLocationLoadingVisible(true);
 
-    const hasPermission = await requestLocationPermission();
-    if (!hasPermission) {
+    const result = await getCurrentLocation();
+    if (result.status === 'ok') {
+      setCurrentLocation(result.location);
       finishLocationRequest();
       return;
     }
 
-    const geolocation = (globalThis as any).navigator?.geolocation;
-    if (!geolocation?.getCurrentPosition) {
-      setTimeout(finishLocationRequest, 1200);
-      return;
+    setLocationLoadingVisible(false);
+    if (result.status === 'denied') {
+      Alert.alert(
+        '위치 권한 필요',
+        '만남 인증을 하려면 위치 권한이 필요해요. 설정에서 위치 권한을 허용해 주세요.',
+        [
+          { text: '취소', style: 'cancel' },
+          { text: '설정 열기', onPress: () => Linking.openSettings() },
+        ],
+      );
+    } else if (result.status === 'approximate') {
+      Alert.alert(
+        '정확한 위치 필요',
+        '만남 인증은 100m 안에서 확인해요. 설정에서 "정확한 위치 사용"을 켜 주세요.',
+        [
+          { text: '취소', style: 'cancel' },
+          { text: '설정 열기', onPress: () => Linking.openSettings() },
+        ],
+      );
+    } else {
+      Alert.alert('위치 확인 실패', '현재 위치를 가져오지 못했어요. 위치 서비스가 켜져 있는지 확인하고 다시 시도해 주세요.');
     }
-
-    geolocation.getCurrentPosition(
-      (position: any) => {
-        const latitude = Number(position?.coords?.latitude);
-        const longitude = Number(position?.coords?.longitude);
-        if (isValidCoordinate(latitude, longitude)) {
-          setCurrentLocation({ latitude, longitude });
-        }
-        finishLocationRequest();
-      },
-      (error: unknown) => {
-        if (__DEV__) console.warn('Failed to get current location', error);
-        finishLocationRequest();
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
-    );
   };
 
   const startVerification = () => {
