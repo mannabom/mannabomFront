@@ -11,6 +11,7 @@ import {
   ImageBackground,
   Image,
   ScrollView,
+  Dimensions,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
@@ -960,13 +961,17 @@ const BlindDateScreen: React.FC<BlindDateScreenProps> = () => {
   );
 };
 
+// 카드는 원래 디자인 비율(가로:세로 = 1.1:1)을 최대 크기로 두고, 세로 공간이 부족한 기기(노치·다이내믹 아일랜드가 있는 iOS 등)에서는
+// 남은 높이에 맞춰 줄어들게 한다. 고정 비율이면 두 번째 카드가 하단 탭바 밑으로 밀려난다.
+const CARD_MAX_HEIGHT = Math.round((Dimensions.get('window').width * 0.82) / 1.1);
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
   container: { flex: 1, backgroundColor: '#FFFFFF', position: 'relative' },
 
   topBar: {
     paddingHorizontal: 16,
-    paddingTop: 22,
+    paddingTop: 8,
     paddingBottom: 8,
     alignItems: 'flex-end',
   },
@@ -1040,7 +1045,7 @@ const styles = StyleSheet.create({
   },
 
   filterButton: {
-    marginTop: 30,
+    marginTop: 12,
     marginRight: -1,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -1054,7 +1059,8 @@ const styles = StyleSheet.create({
   cardsWrap: {
     flex: 1,
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 8,
+    paddingBottom: 16,
     gap: 16,
     position: 'relative',
     overflow: 'visible',
@@ -1074,7 +1080,9 @@ const styles = StyleSheet.create({
     shadowColor: '#FFB3C7',
     shadowOpacity: 0.12,
     shadowRadius: 6,
-    aspectRatio: 1.1,
+    flexShrink: 1,
+    flexBasis: CARD_MAX_HEIGHT,
+    maxHeight: CARD_MAX_HEIGHT,
   },
   blindCard: { marginTop: 12 },
 
